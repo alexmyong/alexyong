@@ -1,0 +1,13 @@
+[Unit]
+Description=Pi firewall: SSH and Anki over Tailscale only
+Before=network-pre.target
+Wants=network-pre.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/nft -f /etc/pi-firewall.nft
+ExecStop=/usr/sbin/nft delete table inet pi_firewall
+
+[Install]
+WantedBy=multi-user.target

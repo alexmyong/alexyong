@@ -1,0 +1,14 @@
+#!/usr/sbin/nft -f
+# Pi firewall: SSH (22) and the Anki sync server (41641/tcp) only over Tailscale.
+# Lives in its own table so it never touches the Tailscale tables.
+# Loaded at boot by pi-firewall.service.
+table inet pi_firewall
+delete table inet pi_firewall
+table inet pi_firewall {
+  chain input {
+    type filter hook input priority filter - 1; policy accept;
+    iifname { "lo", "tailscale0" } accept
+    ct state established,related accept
+    tcp dport { 22, 41641 } counter drop comment "SSH and Anki: Tailscale only"
+  }
+}

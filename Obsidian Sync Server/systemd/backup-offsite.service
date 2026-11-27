@@ -1,0 +1,8 @@
+[Unit]
+Description=Daily CouchDB snapshot and mirror of backups to the Mac mini
+After=network-online.target tailscaled.service docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/backup-offsite.sh

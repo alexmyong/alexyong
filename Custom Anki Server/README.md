@@ -20,6 +20,8 @@ Mac / phone (Anki 26.x) ──Tailscale (WireGuard)──▶ Raspberry Pi 5
 | `desktop/AnkiSyncLogs.desktop` | Pi desktop launcher that opens a live log terminal |
 | `ssh/00-hardening.conf` | sshd drop-in: key-only logins, no root |
 | `ssh/ssh_config.example` | Mac-side `Host rpi` entry |
+| `firewall/pi-firewall.nft` | nftables rules: SSH and the sync port over Tailscale only |
+| `firewall/pi-firewall.service` | Loads those rules at boot |
 
 No real passwords, hashes or keys are in this repo.
 
@@ -116,5 +118,11 @@ Restart after any edit to `/etc/anki-syncserver.env`.
 - The server speaks plain HTTP; Tailscale's WireGuard tunnel provides the encryption. Don't expose port 41641 to the internet.
 - Passwords are stored only as salted pbkdf2 hashes in a root-only file. The old start script with plain-text passwords (and its copies in backups and shell history) was deleted.
 - SSH is key-only with root login disabled.
-- Not done yet: a host firewall limiting SSH and the sync port to `tailscale0`. While the Wi-Fi isolation above is in place it happens to block LAN access, but that's not something to rely on.
-- The Pi was also cleaned up: Apache, PHP, phpMyAdmin, MariaDB, Samba (which was sharing `/`), CUPS removed; Bluetooth and Avahi disabled.
+- **Host firewall:** SSH (22) and the sync port (41641) only accept connections over `tailscale0` (or localhost). It's an nftables table of its own (`firewall/pi-firewall.nft`), so it never touches Tailscale's rules, loaded at boot by `firewall/pi-firewall.service`:
+
+  ```bash
+  sudo cp firewall/pi-firewall.nft /etc/ && sudo cp firewall/pi-firewall.service /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now pi-firewall
+  ```
+
+- The Pi was also cleaned up: Apache, PHP, phpMyAdmin, MariaDB, Samba (which was sharing `/`), CUPS removed; Bluetooth and Avahi disabled. Raspberry Pi Connect's remote shell is off (screen sharing kept), and an old `boot-test` line was removed from `/etc/rc.local`.
+- The same Pi also runs the [Obsidian sync server](../Obsidian%20Sync%20Server/) (CouchDB, bound to localhost and shared only over Tailscale).
