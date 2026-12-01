@@ -17,7 +17,7 @@ Notes are encrypted on the device (end-to-end, with scrambled file names), so th
 |---|---|
 | `couchdb/livesync.ini`, `couchdb/cluster.ini` | CouchDB settings, mounted at `/opt/couchdb/etc/local.d` |
 | `couchdb/*.env.example` | Templates for the admin and the everyday sync login. The real files are mode 600 on the Pi |
-| `scripts/backup-to-mini.sh` | Runs on the Macs (via my Daily Note Filer plugin): copies the vault to the Pi as plain files once a day. The old name is kept because the plugin looks it up |
+| `scripts/backup-to-mini.sh` | Runs on the Macs (via my Daily Note Filer plugin): copies the vault to the Pi as plain files at 8am and 8pm (the plugin calls it every 10 minutes; a slot already done is skipped). The old name is kept because the plugin looks it up |
 | `scripts/backup-offsite.sh` | Runs hourly on the Pi: a daily database snapshot (14 kept), then mirrors all backups to the Mac mini |
 | `systemd/backup-offsite.*` | The timer and service for that script |
 
@@ -81,7 +81,7 @@ systemctl list-timers backup-offsite.timer
 
 | What | Where |
 |---|---|
-| Daily vault copies (plain files, hard-linked) | Pi: `~/Obsidian Backups/<date>/`, `latest` → newest |
+| Vault copies, 8am and 8pm (plain files, hard-linked) | Pi: `~/Obsidian Backups/<date>_0800` and `_2000`, `latest` → newest |
 | Daily database snapshots | Pi: `~/obsidian-livesync-backups/couchdb-data-<date>` |
 | Old Mac mini server data and archives | Pi: `~/obsidian-livesync-backups/mac-mini-archive/` |
 | Second copy of all of the above | Mac mini: `~/pi-backups/` |
@@ -94,4 +94,5 @@ On the Pi 5 (4 cores, 8 GB) CouchDB uses about 80 MB of memory and well under 1%
 
 - **The Pi's Wi-Fi has client isolation,** so Tailscale relays through its London DERP server (about 1 MB/s). Fine for syncing notes; Ethernet would make it direct.
 - **rsync from a Mac to a path with a space** ("Obsidian Backups") is awkward with macOS's openrsync. `backup-to-mini.sh` escapes the space; for one-off copies, a `tar` stream over SSH is easier.
+- **macOS openrsync → GNU rsync delta transfers fail** with "failed verification" on every changed file. `backup-to-mini.sh` uses `--whole-file` to avoid it.
 - **LiveSync stores its settings encrypted** in `data.json`, so the server URL can only be changed in the app, not by editing the file.
