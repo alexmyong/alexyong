@@ -12,8 +12,9 @@ HOST="rpi"
 ROOT="${OBSIDIAN_BACKUP_ROOT:-Obsidian Backups}"
 ROOT_RSYNC="${ROOT// /\\ }"
 LOCK_MAX_MINUTES=60
-ALERT_AFTER_DAYS=3
+ALERT_AFTER_DAYS=1
 LAST_SUCCESS="$HOME/.local/state/obsidian-backup-last-success"
+LAST_ALERT="$HOME/.local/state/obsidian-backup-last-alert"
 # Each backup belongs to a slot: 08:00-19:59 is today's 0800, 20:00 onward is today's 2000,
 # and before 08:00 still counts as the previous evening's 2000. A slot is only backed up once.
 HOUR=$((10#$(date +%H)))
@@ -25,13 +26,16 @@ SSH_OPTS=(-o BatchMode=yes -o ConnectTimeout=15)
 log() { echo "$(date '+%F %T') $*"; }
 remote() { ssh "${SSH_OPTS[@]}" "$HOST" "$@"; }
 
-# A missed hour is normal, so only speak up once backups have been failing for days.
+# A single failed try is normal (the Pi or network may be briefly away), so only speak up
+# once there has been no successful backup for over a day, and then at most once a day.
 fail() {
   log "FAILED: $*"
   mkdir -p "$(dirname "$LAST_SUCCESS")"
   [ -f "$LAST_SUCCESS" ] || date +%s > "$LAST_SUCCESS"
-  if [ $(($(date +%s) - $(cat "$LAST_SUCCESS"))) -gt $((ALERT_AFTER_DAYS * 86400)) ]; then
-    osascript -e "display notification \"No backup to the Raspberry Pi for over $ALERT_AFTER_DAYS days.\" with title \"Obsidian backup\"" || true
+  if [ $(($(date +%s) - $(cat "$LAST_SUCCESS"))) -gt $((ALERT_AFTER_DAYS * 86400)) ] \
+     && [ "$(cat "$LAST_ALERT" 2>/dev/null)" != "$(date +%F)" ]; then
+    osascript -e "display notification \"No backup to the Raspberry Pi for over a day. See ~/Library/Logs/obsidian-backup.log\" with title \"Obsidian backup\"" || true
+    date +%F > "$LAST_ALERT"
   fi
   exit 1
 }
