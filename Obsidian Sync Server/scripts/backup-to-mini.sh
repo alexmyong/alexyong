@@ -52,7 +52,9 @@ remote "rm -rf \"\$HOME/$ROOT/.in-progress\"" || fail "couldn't clear an old par
 LINK_DEST=()
 [ "${LATEST_COUNT:-0}" -gt 0 ] && LINK_DEST=(--link-dest=../latest)
 
-/usr/bin/rsync -a --delete --exclude .DS_Store ${LINK_DEST[@]+"${LINK_DEST[@]}"} \
+# --whole-file: the Mac's rsync (openrsync) and the Pi's GNU rsync disagree on delta
+# transfers, so changed files "failed verification". Sending them whole avoids that.
+/usr/bin/rsync -a --whole-file --delete --exclude .DS_Store ${LINK_DEST[@]+"${LINK_DEST[@]}"} \
   -e "ssh -o BatchMode=yes -o ConnectTimeout=15" \
   "$VAULT/" "$HOST:$ROOT_RSYNC/.in-progress/" || fail "copy failed"
 
